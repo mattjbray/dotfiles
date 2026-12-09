@@ -3,7 +3,8 @@
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-25.05";
-    nixpkgs-unstable.url = "github:NixOS/nixpkgs/292fa7d4f6519c074f0a50394dbbe69859bb6043";
+    nixpkgs-26-05.url = "github:NixOS/nixpkgs/nixos-26.05";
+    nixpkgs-unstable.url = "github:NixOS/nixpkgs/nixos-unstable";
     nix-darwin.url = "github:LnL7/nix-darwin/nix-darwin-25.05";
     nix-darwin.inputs.nixpkgs.follows = "nixpkgs";
     home-manager = {
@@ -19,6 +20,7 @@
     self,
     nix-darwin,
     nixpkgs,
+    nixpkgs-26-05,
     nixpkgs-unstable,
     home-manager,
     mac-app-util,
@@ -47,6 +49,7 @@
     mkDarwinConfiguration = opts: let
       system = opts.system;
       # pkgs = import nixpkgs { inherit system; config.allowUnfree = true; };
+      pkgs-26-05 = import nixpkgs-26-05 {inherit system;};
       pkgs-unstable = import nixpkgs-unstable {inherit system;};
     in
       nix-darwin.lib.darwinSystem {
@@ -62,7 +65,7 @@
             ]
             else []
           );
-        specialArgs = {inherit inputs pkgs-unstable self system opts;};
+        specialArgs = {inherit inputs pkgs-26-05 pkgs-unstable self system opts;};
       };
 
     mkHomeConfiguration = opts: let
@@ -71,6 +74,7 @@
         inherit system;
         config.allowUnfree = true;
       };
+      pkgs-26-05 = import nixpkgs-26-05 {inherit system;};
       pkgs-unstable = import nixpkgs-unstable {inherit system;};
     in
       home-manager.lib.homeManagerConfiguration {
@@ -80,7 +84,7 @@
           ./home.nix
         ];
         extraSpecialArgs = {
-          inherit pkgs-unstable opts;
+          inherit pkgs-26-05 pkgs-unstable opts;
         };
       };
     configs = {

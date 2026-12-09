@@ -1,6 +1,6 @@
 {
   pkgs,
-  pkgs-unstable,
+  pkgs-26-05,
   self,
   system,
   opts,
@@ -72,7 +72,7 @@
     ];
 
     home-manager.extraSpecialArgs = {
-      inherit pkgs-unstable pkgs opts;
+      inherit pkgs-26-05 pkgs opts;
     };
 
     home-manager.users.${opts.username} = import ./home.nix;

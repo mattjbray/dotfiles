@@ -2,6 +2,7 @@
   config,
   lib,
   pkgs,
+  pkgs-26-05,
   pkgs-unstable,
   opts,
   ...
@@ -45,6 +46,7 @@ in {
     pkgs.bash-language-server
     pkgs.cachix
     pkgs.coreutils
+    # pkgs-26-05.devenv
     pkgs.devenv
     pkgs.emacs
     pkgs.emmet-language-server
@@ -54,7 +56,7 @@ in {
     pkgs.htop
     pkgs.ispell
     pkgs.iterm2
-    pkgs.jira-cli-go
+    pkgs-26-05.jira-cli-go
     pkgs.jq
     pkgs.k9s
     pkgs.keybase
@@ -65,6 +67,7 @@ in {
     pkgs.nix-output-monitor
     pkgs.nodejs
     pkgs.parallel
+    # pkgs-unstable.pi-coding-agent
     pkgs.pinentry_mac
     pkgs.pkg-config
     pkgs.postgresql
@@ -258,6 +261,11 @@ in {
     };
   };
 
+  programs.awscli = {
+    enable = true;
+    package = pkgs-26-05.awscli2;
+  };
+
   programs.bash = {
     enable = true;
     initExtra = ''
@@ -358,6 +366,7 @@ in {
 
   programs.gh = {
     enable = true;
+    package = pkgs-26-05.gh;
   };
 
   programs.gpg = {
@@ -406,6 +415,8 @@ in {
       bind M resize-pane -y 100%
       set -gu default-command
       set -g default-shell "$SHELL"
+      set -g extended-keys on
+      set -g extended-keys-format csi-u
     '';
   };
 
@@ -420,6 +431,12 @@ in {
     defaultKeymap = "viins";
     profileExtra = lib.optionalString (config.home.sessionPath != []) ''
       export PATH="$PATH''${PATH:+:}${lib.concatStringsSep ":" config.home.sessionPath}"
+      export LITELLM_API_KEY="REDACTED"
+      export ANTHROPIC_AUTH_TOKEN="$LITELLM_API_KEY"
+      export ANTHROPIC_BASE_URL="https://litellm.internal-ai.goodnotesbeta.com"
+      export ANTHROPIC_MODEL="sonnet"
+      export CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY=1
+      export DD_PAT="REDACTED"
     '';
     initContent = ''
       # _l_ess with std_e_rr
@@ -430,6 +447,17 @@ in {
           shift
         done
         COLUMNS=$COLUMNS setsid "$@" 2>&1 | less -RS $less_args
+      }
+
+      # claude with personal account: bypass the work LiteLLM gateway
+      claude-personal() {
+        env -u ANTHROPIC_AUTH_TOKEN \
+            -u ANTHROPIC_BASE_URL \
+            -u ANTHROPIC_MODEL \
+            -u CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY \
+            -u LITELLM_API_KEY \
+            CLAUDE_CONFIG_DIR="$HOME/.claude-personal" \
+            claude "$@"
       }
 
       date-ts() {
