@@ -6,8 +6,8 @@ return {
     cli = {
       mux = {
         backend = 'tmux',
-        enabled = true,
-        create = 'split', ---@type "terminal"|"window"|"split"
+        enabled = false,
+        -- create = 'split', ---@type "terminal"|"window"|"split"
       },
     },
   },
@@ -24,7 +24,7 @@ return {
       desc = 'Goto/Apply Next Edit Suggestion',
     },
     {
-      '<c-.>',
+      '<M-.>',
       function()
         require('sidekick.cli').toggle()
       end,
