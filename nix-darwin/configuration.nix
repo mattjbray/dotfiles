@@ -1,6 +1,5 @@
 {
   pkgs,
-  pkgs-26-05,
   self,
   system,
   opts,
@@ -23,7 +22,7 @@
       nix.settings.substituters = [
         "https://nix-community.cachix.org"
         # "https://anmonteiro.nix-cache.workers.dev/"
-	"https://devenv.cachix.org"
+        "https://devenv.cachix.org"
       ];
       nix.settings.trusted-substituters = [
         # "https://anmonteiro.nix-cache.workers.dev/"
@@ -31,7 +30,7 @@
       nix.settings.trusted-public-keys = [
         "nix-community.cachix.org-1:mB9FSh9qf2dCimDSUo8Zy7bkq5CX+/rkCWyvRCYg3Fs="
         # "ocaml.nix-cache.com-1:/xI2h2+56rwFfKyyFVbkJSeGqSIYMC/Je+7XXqGKDIY="
-	"devenv.cachix.org-1:w1cLUi8dv3hnoSPGAuibQv+f9TZLr6cv/Hm9XgU50cw="
+        "devenv.cachix.org-1:w1cLUi8dv3hnoSPGAuibQv+f9TZLr6cv/Hm9XgU50cw="
       ];
 
       # Create /etc/zshrc that loads the nix-darwin environment.
@@ -68,14 +67,15 @@
     # Nixpkgs.
 
     home-manager.sharedModules = [
-      inputs.mac-app-util.homeManagerModules.default
+      opts.mac-app-util.homeManagerModules.default
     ];
 
     home-manager.extraSpecialArgs = {
-      inherit pkgs-26-05 pkgs opts;
+      inherit opts;
+      pkgs-unstable = import inputs.nixpkgs-unstable {inherit system;};
     };
 
-    home-manager.users.${opts.username} = import ./home.nix;
+    home-manager.users.${opts.username}.imports = [./home.nix opts.homeModule];
   };
 in
   if opts.nixDarwinHomeManager

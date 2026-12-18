@@ -1,8 +1,8 @@
 {
   config,
+  options,
   lib,
   pkgs,
-  pkgs-26-05,
   pkgs-unstable,
   opts,
   ...
@@ -46,7 +46,6 @@ in {
     pkgs.bash-language-server
     pkgs.cachix
     pkgs.coreutils
-    # pkgs-26-05.devenv
     pkgs.devenv
     pkgs.emacs
     pkgs.emmet-language-server
@@ -56,7 +55,7 @@ in {
     pkgs.htop
     pkgs.ispell
     pkgs.iterm2
-    pkgs-26-05.jira-cli-go
+    pkgs.jira-cli-go
     pkgs.jq
     pkgs.k9s
     pkgs.keybase
@@ -74,7 +73,7 @@ in {
     pkgs.prettierd
     pkgs.ripgrep
     pkgs.rlwrap
-    pkgs.silver-searcher
+    (pkgs.silver-searcher-ng or pkgs.silver-searcher)
     # pkgs.slack
     pkgs.sqlite
     pkgs.terminal-notifier
@@ -149,7 +148,12 @@ in {
   programs.aerospace = {
     enable = true;
     # launchd.enable = true;
-    userSettings = {
+    # Renamed from `userSettings` to `settings` after home-manager 25.05.
+    ${
+      if options.programs.aerospace ? settings
+      then "settings"
+      else "userSettings"
+    } = {
       mode.main.binding = {
         alt-enter = "fullscreen";
 
@@ -263,7 +267,6 @@ in {
 
   programs.awscli = {
     enable = true;
-    package = pkgs-26-05.awscli2;
   };
 
   programs.bash = {
@@ -294,55 +297,6 @@ in {
       ".git/"
       ".worktrees/"
     ];
-    aliases = {
-      btm = ''
-        !main=$(git branch | grep -o -m1 '\(develop\|main\|master\)') current=$(git rev-parse --abbrev-ref HEAD) && set -x && git fetch --prune && if [[ "$main" == "$current" ]]; then git pull --ff-only origin "$main"; else git fetch origin "$main:$main"; fi && if [[ "$main" != "$current" ]] ; then git checkout "$main" && git branch -d "$current"; fi
-      '';
-    };
-    extraConfig = {
-      rebase.autoStash = true;
-    };
-    includes =
-      if opts.github.user == "gn-matt-b"
-      then [
-        {
-          path = "${config.home.homeDirectory}/.config/git/config.gn-matt-b";
-        }
-        {
-          path = "${config.home.homeDirectory}/.config/git/config.mattjbray";
-          condition = "gitdir:~/code/mattjbray/";
-        }
-      ]
-      else if opts.github.user == "mattjbray"
-      then [
-        {
-          path = "${config.home.homeDirectory}/.config/git/config.mattjbray";
-        }
-        {
-          path = "${config.home.homeDirectory}/.config/git/config.gn-matt-b";
-          condition = "gitdir:~/code/gn/";
-        }
-      ]
-      else [];
-  };
-
-  home.file.".config/git/config.gn-matt-b" = {
-    text = ''
-      [commit]
-          gpgSign = true
-      [core]
-          sshCommand = ssh -i ${config.home.homeDirectory}/.ssh/gn-matt-b.id_ed25519 -o IdentityAgent=none
-      [github]
-          user = gn-matt-b
-      [gpg]
-          format = ssh
-      [gpg "ssh"]
-          program = "/Applications/1Password.app/Contents/MacOS/op-ssh-sign"
-      [user]
-          name = Matt B
-          email = matt.b@goodnotesapp.com
-          signingkey = ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAID2zrMDsXoH4wIdfJydSdS4txKj4F+wINQNAzGnt8pYm
-    '';
   };
 
   home.file.".config/git/config.mattjbray" = {
@@ -364,10 +318,7 @@ in {
     '';
   };
 
-  programs.gh = {
-    enable = true;
-    package = pkgs-26-05.gh;
-  };
+  programs.gh.enable = true;
 
   programs.gpg = {
     enable = true;
@@ -390,14 +341,7 @@ in {
     source = config.lib.file.mkOutOfStoreSymlink "${dotfiles}/.config/nvim";
   };
 
-  programs.ssh = {
-    enable = true;
-    addKeysToAgent = "yes";
-    extraConfig = ''
-      UseKeychain yes
-      IdentityAgent "~/Library/Group Containers/2BUA8C4S2C.com.1password/t/agent.sock"
-    '';
-  };
+  programs.ssh.enable = true;
 
   programs.tmux = {
     customPaneNavigationAndResize = true;
@@ -431,12 +375,6 @@ in {
     defaultKeymap = "viins";
     profileExtra = lib.optionalString (config.home.sessionPath != []) ''
       export PATH="$PATH''${PATH:+:}${lib.concatStringsSep ":" config.home.sessionPath}"
-      export LITELLM_API_KEY="REDACTED"
-      export ANTHROPIC_AUTH_TOKEN="$LITELLM_API_KEY"
-      export ANTHROPIC_BASE_URL="https://litellm.internal-ai.goodnotesbeta.com"
-      export ANTHROPIC_MODEL="sonnet"
-      export CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY=1
-      export DD_PAT="REDACTED"
     '';
     initContent = ''
       # _l_ess with std_e_rr
@@ -449,56 +387,22 @@ in {
         COLUMNS=$COLUMNS setsid "$@" 2>&1 | less -RS $less_args
       }
 
-      # claude with personal account: bypass the work LiteLLM gateway
-      claude-personal() {
-        env -u ANTHROPIC_AUTH_TOKEN \
-            -u ANTHROPIC_BASE_URL \
-            -u ANTHROPIC_MODEL \
-            -u CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY \
-            -u LITELLM_API_KEY \
-            CLAUDE_CONFIG_DIR="$HOME/.claude-personal" \
-            claude "$@"
-      }
-
       date-ts() {
               date $@ --rfc-3339=seconds | sed 's/ /T/'
-      }
-
-      gke-pod-log() {
-        if [ -z "$1" ] || [ -z "$2" ]; then
-          echo "Usage: gke-pod-log PROJECT_ID POD_ID [START_TIMESTAMP:$(date-ts --date "1 day ago")]"
-          return 1
-        fi
-        local DEFAULT_TS=$(date-ts --date "1 day ago")
-        local TS="''${3:-$DEFAULT_TS}"
-        local QUERY="resource.labels.pod_name=''${2} AND timestamp>=\"''${TS}\""
-        gcloud --project "$1" \
-            logging read "$QUERY" \
-            --format='value(receiveTimestamp, firstof(textPayload, jsonPayload.message))' \
-            --order asc
-      }
-
-      mksudo() {
-        MINS="''${1:-5}"
-        SECS=$(( $MINS * 60 ))
-        echo Temporarily granting sudo access to $USER for "$MINS"m...
-        DOREVOKE="echo Revoking... && dseditgroup -o edit -d $USER -t user admin && echo Revoked."
-        DOGRANT="dseditgroup -o edit -a $USER -t user admin && echo Granted."
-        su admin -c "sudo bash -c \"trap \\\"$DOREVOKE\\\" EXIT && "$DOGRANT" && sleep $SECS\""
       }
 
       # <n>ix <r>un
       nr() {
         local prog=$1
         shift
-        nix run -L --inputs-from ${dotfiles}/nix-darwin nixpkgs#"$prog" -- "$@"
+        nix run -L --inputs-from ${dotfiles}/nix-darwin ${opts.nixpkgsInput}#"$prog" -- "$@"
       }
 
       # <n>ix <s>shell
       ns() {
         local prog=$1
         shift
-        nix shell -L --inputs-from ${dotfiles}/nix-darwin nixpkgs#"$prog" "$@"
+        nix shell -L --inputs-from ${dotfiles}/nix-darwin ${opts.nixpkgsInput}#"$prog" "$@"
       }
 
       (/usr/bin/which -s docker && source <(docker completion zsh)) || true
