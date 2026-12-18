@@ -63,8 +63,9 @@
 
   programs.zsh = {
     profileExtra = ''
-      export LITELLM_API_KEY="REDACTED"
-      export ANTHROPIC_AUTH_TOKEN="$LITELLM_API_KEY"
+      # Token is read through the keychain
+      # export LITELLM_API_KEY="REDACTED"
+      # export ANTHROPIC_AUTH_TOKEN="$LITELLM_API_KEY"
       export ANTHROPIC_BASE_URL="https://litellm.internal-ai.goodnotesbeta.com"
       export ANTHROPIC_MODEL="sonnet"
       export CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY=1
